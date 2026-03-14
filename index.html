@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="id" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Virtual Lab Perpindahan Kalor</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Nunito', sans-serif; }
+    
+    /* Animasi partikel konduksi */
+    @keyframes vibrate {
+      0%, 100% { transform: translateX(0) translateY(0); }
+      25% { transform: translateX(-2px) translateY(1px); }
+      50% { transform: translateX(2px) translateY(-1px); }
+      75% { transform: translateX(-1px) translateY(2px); }
+    }
+    
+    .particle-hot { animation: vibrate 0.15s infinite; }
+    .particle-warm { animation: vibrate 0.3s infinite; }
+    .particle-cool { animation: vibrate 0.6s infinite; }
+    
+    /* Animasi aliran konveksi */
+    @keyframes convectionFlow {
+      0% { offset-distance: 0%; }
+      100% { offset-distance: 100%; }
+    }
+    
+    .convection-particle {
+      offset-path: path('M 60 180 Q 60 40 150 40 Q 240 40 240 180 Q 240 200 150 200 Q 60 200 60 180');
+      animation: convectionFlow 4s linear infinite;
+    }
+    
+    /* Animasi gelombang radiasi */
+    @keyframes waveMove {
+      0% { transform: translateX(0); opacity: 1; }
+      100% { transform: translateX(120px); opacity: 0; }
+    }
+    
+    .radiation-wave {
+      animation: waveMove 2s linear infinite;
+    }
+    
+    /* Animasi api */
+    @keyframes flicker {
+      0%, 100% { transform: scaleY(1) scaleX(1); }
+      50% { transform: scaleY(1.1) scaleX(0.95); }
+    }
+    
+    .flame {
+      animation: flicker 0.3s ease-in-out infinite;
+      transform-origin: bottom center;
+    }
+    
+    /* Animasi matahari bersinar */
+    @keyframes sunPulse {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 10px #fbbf24); }
+      50% { transform: scale(1.05); filter: drop-shadow(0 0 20px #fbbf24); }
+    }
+    
+    .sun-glow {
+      animation: sunPulse 2s ease-in-out infinite;
+    }
+    
+    /* Tab aktif */
+    .tab-active {
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      color: white;
+      box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+    }
+    
+    /* Kartu info */
+    .info-card {
+      background: linear-gradient(145deg, #ffffff, #f1f5f9);
+      border-left: 4px solid #3b82f6;
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 overflow-auto">
+  <div class="h-full w-full p-4 md:p-6"><!-- Header -->
+   <header class="text-center mb-6">
+    <h1 id="lab-title" class="text-2xl md:text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600 mb-2">🔬 Virtual Lab Perpindahan Kalor</h1>
+    <p id="intro-text" class="text-gray-600 text-sm md:text-base">Pelajari tiga jenis perpindahan kalor melalui simulasi interaktif</p>
+   </header><!-- Tab Navigation -->
+   <nav class="flex justify-center gap-2 md:gap-3 mb-6 flex-wrap"><button onclick="showTab('konduksi')" id="tab-konduksi" class="tab-btn tab-active px-4 py-2 md:px-6 md:py-3 rounded-xl font-bold text-sm md:text-base transition-all duration-300 hover:scale-105"> 🥄 Konduksi </button> <button onclick="showTab('konveksi')" id="tab-konveksi" class="tab-btn px-4 py-2 md:px-6 md:py-3 rounded-xl font-bold text-sm md:text-base bg-white text-gray-600 shadow-md transition-all duration-300 hover:scale-105"> 🌊 Konveksi </button> <button onclick="showTab('radiasi')" id="tab-radiasi" class="tab-btn px-4 py-2 md:px-6 md:py-3 rounded-xl font-bold text-sm md:text-base bg-white text-gray-600 shadow-md transition-all duration-300 hover:scale-105"> ☀️ Radiasi </button>
+   </nav><!-- Content Container -->
+   <main class="max-w-4xl mx-auto"><!-- KONDUKSI -->
+    <section id="panel-konduksi" class="lab-panel">
+     <div class="bg-white rounded-2xl shadow-xl p-4 md:p-6 mb-4">
+      <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2"><span class="text-2xl">🥄</span> Simulasi Konduksi</h2><!-- Simulasi Visual -->
+      <div class="bg-gradient-to-r from-orange-100 to-blue-100 rounded-xl p-4 mb-4 relative overflow-hidden">
+       <svg viewbox="0 0 400 150" class="w-full max-w-md mx-auto"><!-- Batang logam --> <defs>
+         <lineargradient id="metalGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop id="grad-stop-1" offset="0%" style="stop-color:#ef4444" />
+          <stop id="grad-stop-2" offset="33%" style="stop-color:#f97316" />
+          <stop id="grad-stop-3" offset="66%" style="stop-color:#fbbf24" />
+          <stop id="grad-stop-4" offset="100%" style="stop-color:#60a5fa" />
+         </lineargradient>
+        </defs> <!-- Api di ujung kiri --> <g class="flame" id="flame-group">
+         <ellipse cx="45" cy="120" rx="20" ry="8" fill="#ef4444" opacity="0.3" />
+         <path d="M35 120 Q30 90 45 70 Q50 90 55 120 Z" fill="#f97316" />
+         <path d="M40 120 Q38 100 45 85 Q50 100 50 120 Z" fill="#fbbf24" />
+         <path d="M43 120 Q42 105 45 95 Q48 105 47 120 Z" fill="#fef3c7" />
+        </g> <!-- Batang logam --> <rect x="60" y="95" width="280" height="30" rx="4" fill="url(#metalGradient)" stroke="#94a3b8" stroke-width="2" /> <!-- Partikel bergetar --> <g id="particles-konduksi">
+         <circle cx="90" cy="110" r="6" fill="#fef2f2" class="particle-hot" />
+         <circle cx="120" cy="110" r="6" fill="#fef2f2" class="particle-hot" />
+         <circle cx="150" cy="110" r="6" fill="#ffedd5" class="particle-warm" />
+         <circle cx="180" cy="110" r="6" fill="#ffedd5" class="particle-warm" />
+         <circle cx="210" cy="110" r="6" fill="#fef9c3" class="particle-warm" />
+         <circle cx="240" cy="110" r="6" fill="#fef9c3" class="particle-cool" />
+         <circle cx="270" cy="110" r="6" fill="#dbeafe" class="particle-cool" />
+         <circle cx="300" cy="110" r="6" fill="#dbeafe" class="particle-cool" />
+        </g> <!-- Label suhu --> <text x="75" y="145" fill="#ef4444" font-size="12" font-weight="bold">
+         PANAS
+        </text> <text x="290" y="145" fill="#3b82f6" font-size="12" font-weight="bold">
+         DINGIN
+        </text> <!-- Panah arah perpindahan kalor --> <path d="M100 70 L280 70" stroke="#6366f1" stroke-width="2" stroke-dasharray="5,5" /> <polygon points="280,70 270,65 270,75" fill="#6366f1" /> <text x="160" y="60" fill="#6366f1" font-size="11" font-weight="bold">
+         Arah Perpindahan Kalor
+        </text>
+       </svg>
+      </div><!-- Kontrol -->
+      <div class="bg-gray-50 rounded-xl p-4 mb-4"><label class="block text-sm font-bold text-gray-700 mb-2">🌡️ Suhu Sumber Panas: <span id="temp-konduksi" class="text-orange-500">100°C</span></label> <input type="range" id="slider-konduksi" min="50" max="200" value="100" class="w-full h-3 bg-gradient-to-r from-blue-300 to-red-400 rounded-lg appearance-none cursor-pointer" oninput="updateKonduksi(this.value)">
+       <div class="flex justify-between text-xs text-gray-500 mt-1"><span>50°C</span> <span>200°C</span>
+       </div>
+      </div>
+     </div><!-- Info Card -->
+     <div class="info-card rounded-xl p-4 shadow-lg">
+      <h3 class="font-bold text-blue-800 mb-2">📚 Apa itu Konduksi?</h3>
+      <p class="text-gray-700 text-sm leading-relaxed mb-3"><strong>Konduksi</strong> adalah perpindahan kalor melalui suatu zat <strong>tanpa disertai perpindahan partikel-partikel zat</strong> tersebut. Kalor berpindah dari partikel berenergi tinggi ke partikel berenergi rendah melalui tumbukan antar partikel.</p>
+      <div class="bg-blue-50 rounded-lg p-3">
+       <p class="text-sm text-blue-800"><strong>💡 Contoh:</strong> Sendok logam yang dipanaskan di atas api, ujung yang tidak terkena api lama-kelamaan akan terasa panas.</p>
+      </div>
+     </div>
+    </section><!-- KONVEKSI -->
+    <section id="panel-konveksi" class="lab-panel hidden">
+     <div class="bg-white rounded-2xl shadow-xl p-4 md:p-6 mb-4">
+      <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2"><span class="text-2xl">🌊</span> Simulasi Konveksi</h2><!-- Simulasi Visual -->
+      <div class="bg-gradient-to-b from-blue-100 to-orange-100 rounded-xl p-4 mb-4">
+       <svg viewbox="0 0 300 250" class="w-full max-w-sm mx-auto"><!-- Wadah air --> <rect x="40" y="30" width="220" height="170" rx="8" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="3" /> <!-- Air --> <rect x="45" y="35" width="210" height="160" fill="#bae6fd" opacity="0.6" /> <!-- Aliran konveksi (panah) --> <defs>
+         <marker id="arrowhead" markerwidth="10" markerheight="7" refx="9" refy="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="#f97316" />
+         </marker>
+        </defs> <!-- Panah aliran naik (kiri) --> <path d="M80 160 L80 60" stroke="#ef4444" stroke-width="3" marker-end="url(#arrowhead)" stroke-dasharray="8,4">
+         <animate attributename="stroke-dashoffset" from="24" to="0" dur="1s" repeatcount="indefinite" />
+        </path> <!-- Panah aliran horizontal atas --> <path d="M90 55 L200 55" stroke="#f97316" stroke-width="3" marker-end="url(#arrowhead)" stroke-dasharray="8,4">
+         <animate attributename="stroke-dashoffset" from="24" to="0" dur="1s" repeatcount="indefinite" />
+        </path> <!-- Panah aliran turun (kanan) --> <path d="M220 65 L220 165" stroke="#3b82f6" stroke-width="3" marker-end="url(#arrowhead)" stroke-dasharray="8,4">
+         <animate attributename="stroke-dashoffset" from="24" to="0" dur="1s" repeatcount="indefinite" />
+        </path> <!-- Panah aliran horizontal bawah --> <path d="M210 170 L100 170" stroke="#60a5fa" stroke-width="3" marker-end="url(#arrowhead)" stroke-dasharray="8,4">
+         <animate attributename="stroke-dashoffset" from="24" to="0" dur="1s" repeatcount="indefinite" />
+        </path> <!-- Partikel bergerak --> <g id="convection-particles">
+         <circle r="5" fill="#ef4444" class="convection-particle" style="animation-delay: 0s;" />
+         <circle r="5" fill="#f97316" class="convection-particle" style="animation-delay: 1s;" />
+         <circle r="5" fill="#fbbf24" class="convection-particle" style="animation-delay: 2s;" />
+         <circle r="5" fill="#60a5fa" class="convection-particle" style="animation-delay: 3s;" />
+        </g> <!-- Api di bawah --> <g class="flame">
+         <ellipse cx="150" cy="225" rx="40" ry="8" fill="#ef4444" opacity="0.3" />
+         <path d="M120 225 Q110 200 130 180 Q140 195 145 225 Z" fill="#f97316" />
+         <path d="M145 225 Q140 195 150 175 Q160 195 155 225 Z" fill="#fbbf24" />
+         <path d="M155 225 Q165 200 175 180 Q185 200 180 225 Z" fill="#f97316" />
+        </g> <!-- Label --> <text x="60" y="115" fill="#ef4444" font-size="10" font-weight="bold">
+         Air panas
+        </text> <text x="60" y="125" fill="#ef4444" font-size="10">
+         naik ↑
+        </text> <text x="195" y="115" fill="#3b82f6" font-size="10" font-weight="bold">
+         Air dingin
+        </text> <text x="195" y="125" fill="#3b82f6" font-size="10">
+         turun ↓
+        </text>
+       </svg>
+      </div><!-- Kontrol -->
+      <div class="bg-gray-50 rounded-xl p-4 mb-4"><label class="block text-sm font-bold text-gray-700 mb-2">🔥 Intensitas Pemanasan: <span id="heat-konveksi" class="text-orange-500">Sedang</span></label> <input type="range" id="slider-konveksi" min="1" max="3" value="2" class="w-full h-3 bg-gradient-to-r from-yellow-300 to-red-500 rounded-lg appearance-none cursor-pointer" oninput="updateKonveksi(this.value)">
+       <div class="flex justify-between text-xs text-gray-500 mt-1"><span>Rendah</span> <span>Sedang</span> <span>Tinggi</span>
+       </div>
+      </div>
+     </div><!-- Info Card -->
+     <div class="info-card rounded-xl p-4 shadow-lg">
+      <h3 class="font-bold text-blue-800 mb-2">📚 Apa itu Konveksi?</h3>
+      <p class="text-gray-700 text-sm leading-relaxed mb-3"><strong>Konveksi</strong> adalah perpindahan kalor melalui suatu zat yang <strong>disertai perpindahan partikel-partikel zat</strong> tersebut. Terjadi pada zat cair dan gas karena partikelnya dapat bergerak bebas.</p>
+      <div class="bg-blue-50 rounded-lg p-3">
+       <p class="text-sm text-blue-800"><strong>💡 Contoh:</strong> Air yang dipanaskan dalam panci, air panas naik ke atas dan air dingin turun ke bawah membentuk arus konveksi.</p>
+      </div>
+     </div>
+    </section><!-- RADIASI -->
+    <section id="panel-radiasi" class="lab-panel hidden">
+     <div class="bg-white rounded-2xl shadow-xl p-4 md:p-6 mb-4">
+      <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2"><span class="text-2xl">☀️</span> Simulasi Radiasi</h2><!-- Simulasi Visual -->
+      <div class="bg-gradient-to-r from-yellow-50 to-orange-50 rounded-xl p-4 mb-4">
+       <svg viewbox="0 0 350 180" class="w-full max-w-md mx-auto"><!-- Matahari --> <g class="sun-glow">
+         <circle cx="60" cy="90" r="40" fill="#fbbf24" />
+         <circle cx="60" cy="90" r="35" fill="#fcd34d" />
+         <circle cx="60" cy="90" r="25" fill="#fef3c7" /> <!-- Sinar matahari -->
+         <g stroke="#fbbf24" stroke-width="3" stroke-linecap="round">
+          <line x1="60" y1="35" x2="60" y2="20" />
+          <line x1="60" y1="145" x2="60" y2="160" />
+          <line x1="15" y1="90" x2="0" y2="90" />
+          <line x1="25" y1="55" x2="12" y2="42" />
+          <line x1="25" y1="125" x2="12" y2="138" />
+         </g>
+        </g> <!-- Gelombang radiasi --> <g id="radiation-waves">
+         <path d="M110 70 Q125 60 110 50 Q125 40 110 30" stroke="#ef4444" stroke-width="3" fill="none" class="radiation-wave" style="animation-delay: 0s;" />
+         <path d="M110 90 Q125 80 110 70 Q125 60 110 50" stroke="#f97316" stroke-width="3" fill="none" class="radiation-wave" style="animation-delay: 0.3s;" />
+         <path d="M110 110 Q125 100 110 90 Q125 80 110 70" stroke="#fbbf24" stroke-width="3" fill="none" class="radiation-wave" style="animation-delay: 0.6s;" />
+         <path d="M110 130 Q125 120 110 110 Q125 100 110 90" stroke="#f97316" stroke-width="3" fill="none" class="radiation-wave" style="animation-delay: 0.9s;" />
+        </g> <!-- Ruang hampa / udara --> <rect x="140" y="30" width="80" height="120" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5,5" rx="4" /> <text x="155" y="95" fill="#64748b" font-size="10">
+         Ruang
+        </text> <text x="155" y="107" fill="#64748b" font-size="10">
+         Hampa
+        </text> <!-- Objek penerima (orang) --> <g transform="translate(260, 50)"><!-- Kepala -->
+         <circle cx="30" cy="20" r="18" fill="#fcd9b6" /> <!-- Badan -->
+         <rect x="15" y="38" width="30" height="45" rx="5" fill="#3b82f6" /> <!-- Tangan -->
+         <rect x="5" y="42" width="10" height="30" rx="3" fill="#fcd9b6" />
+         <rect x="45" y="42" width="10" height="30" rx="3" fill="#fcd9b6" /> <!-- Wajah tersenyum -->
+         <circle cx="24" cy="18" r="3" fill="#1e293b" />
+         <circle cx="36" cy="18" r="3" fill="#1e293b" />
+         <path d="M24 28 Q30 34 36 28" stroke="#1e293b" stroke-width="2" fill="none" /> <!-- Efek hangat -->
+         <g id="warm-effect" opacity="0.5">
+          <circle cx="0" cy="40" r="8" fill="#fbbf24" opacity="0.3" />
+          <circle cx="60" cy="40" r="8" fill="#fbbf24" opacity="0.3" />
+         </g>
+        </g> <!-- Label --> <text x="55" y="170" fill="#f97316" font-size="11" font-weight="bold">
+         Matahari
+        </text> <text x="265" y="170" fill="#3b82f6" font-size="11" font-weight="bold">
+         Penerima
+        </text>
+       </svg>
+      </div><!-- Kontrol -->
+      <div class="bg-gray-50 rounded-xl p-4 mb-4"><label class="block text-sm font-bold text-gray-700 mb-2">🌡️ Intensitas Radiasi: <span id="radiation-level" class="text-orange-500">Sedang</span></label> <input type="range" id="slider-radiasi" min="1" max="3" value="2" class="w-full h-3 bg-gradient-to-r from-yellow-300 to-red-500 rounded-lg appearance-none cursor-pointer" oninput="updateRadiasi(this.value)">
+       <div class="flex justify-between text-xs text-gray-500 mt-1"><span>Rendah</span> <span>Sedang</span> <span>Tinggi</span>
+       </div>
+      </div>
+     </div><!-- Info Card -->
+     <div class="info-card rounded-xl p-4 shadow-lg">
+      <h3 class="font-bold text-blue-800 mb-2">📚 Apa itu Radiasi?</h3>
+      <p class="text-gray-700 text-sm leading-relaxed mb-3"><strong>Radiasi</strong> adalah perpindahan kalor <strong>tanpa memerlukan medium (zat perantara)</strong>. Kalor dipancarkan dalam bentuk gelombang elektromagnetik dan dapat merambat melalui ruang hampa.</p>
+      <div class="bg-blue-50 rounded-lg p-3">
+       <p class="text-sm text-blue-800"><strong>💡 Contoh:</strong> Panas matahari sampai ke bumi melalui ruang angkasa yang hampa udara. Kita merasa hangat saat berjemur di bawah sinar matahari.</p>
+      </div>
+     </div>
+    </section><!-- Ringkasan Perbandingan -->
+    <section class="bg-white rounded-2xl shadow-xl p-4 md:p-6 mt-6">
+     <h2 class="text-lg font-bold text-gray-800 mb-4 text-center">📊 Perbandingan Tiga Jenis Perpindahan Kalor</h2>
+     <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+       <thead>
+        <tr class="bg-gradient-to-r from-blue-500 to-purple-500 text-white">
+         <th class="p-3 rounded-tl-lg">Aspek</th>
+         <th class="p-3">Konduksi</th>
+         <th class="p-3">Konveksi</th>
+         <th class="p-3 rounded-tr-lg">Radiasi</th>
+        </tr>
+       </thead>
+       <tbody>
+        <tr class="bg-blue-50">
+         <td class="p-3 font-bold text-gray-700">Medium</td>
+         <td class="p-3 text-center">Padat</td>
+         <td class="p-3 text-center">Cair &amp; Gas</td>
+         <td class="p-3 text-center">Tidak perlu</td>
+        </tr>
+        <tr class="bg-white">
+         <td class="p-3 font-bold text-gray-700">Perpindahan Partikel</td>
+         <td class="p-3 text-center">❌ Tidak</td>
+         <td class="p-3 text-center">✅ Ya</td>
+         <td class="p-3 text-center">❌ Tidak</td>
+        </tr>
+        <tr class="bg-blue-50">
+         <td class="p-3 font-bold text-gray-700">Contoh</td>
+         <td class="p-3 text-center">🥄 Sendok panas</td>
+         <td class="p-3 text-center">🍲 Air mendidih</td>
+         <td class="p-3 text-center">☀️ Sinar matahari</td>
+        </tr>
+       </tbody>
+      </table>
+     </div>
+    </section>
+   </main><!-- Footer -->
+   <footer class="text-center mt-6 pb-4">
+    <p class="text-gray-500 text-xs">🎓 Virtual Lab IPA - Perpindahan Kalor © 2024</p>
+   </footer>
+  </div>
+  <script>
+    // Default configuration
+    const defaultConfig = {
+      lab_title: "🔬 Virtual Lab Perpindahan Kalor",
+      intro_text: "Pelajari tiga jenis perpindahan kalor melalui simulasi interaktif",
+      background_color: "#eef2ff",
+      surface_color: "#ffffff",
+      text_color: "#1e293b",
+      primary_action: "#3b82f6",
+      secondary_action: "#6366f1",
+      font_family: "Nunito",
+      font_size: 16
+    };
+
+    // Initialize Element SDK
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (config) => {
+          const cfg = { ...defaultConfig, ...config };
+          
+          // Update text content
+          document.getElementById('lab-title').textContent = cfg.lab_title;
+          document.getElementById('intro-text').textContent = cfg.intro_text;
+          
+          // Update colors
+          document.body.style.background = `linear-gradient(135deg, ${cfg.background_color}, ${adjustColor(cfg.background_color, -10)})`;
+          
+          document.querySelectorAll('.bg-white, .info-card').forEach(el => {
+            if (el.classList.contains('info-card')) {
+              el.style.background = `linear-gradient(145deg, ${cfg.surface_color}, ${adjustColor(cfg.surface_color, -5)})`;
+              el.style.borderLeftColor = cfg.primary_action;
+            } else {
+              el.style.backgroundColor = cfg.surface_color;
+            }
+          });
+          
+          document.querySelectorAll('h1, h2, h3, p, td, th').forEach(el => {
+            if (!el.closest('.tab-btn') && !el.classList.contains('text-transparent')) {
+              el.style.color = cfg.text_color;
+            }
+          });
+          
+          document.querySelectorAll('.tab-active').forEach(el => {
+            el.style.background = `linear-gradient(135deg, ${cfg.primary_action}, ${adjustColor(cfg.primary_action, -20)})`;
+          });
+          
+          // Update fonts
+          document.body.style.fontFamily = `${cfg.font_family}, Nunito, sans-serif`;
+          
+          const baseSize = cfg.font_size;
+          document.getElementById('lab-title').style.fontSize = `${baseSize * 1.75}px`;
+          document.getElementById('intro-text').style.fontSize = `${baseSize}px`;
+        },
+        mapToCapabilities: (config) => {
+          const cfg = { ...defaultConfig, ...config };
+          return {
+            recolorables: [
+              {
+                get: () => cfg.background_color,
+                set: (value) => window.elementSdk.setConfig({ background_color: value })
+              },
+              {
+                get: () => cfg.surface_color,
+                set: (value) => window.elementSdk.setConfig({ surface_color: value })
+              },
+              {
+                get: () => cfg.text_color,
+                set: (value) => window.elementSdk.setConfig({ text_color: value })
+              },
+              {
+                get: () => cfg.primary_action,
+                set: (value) => window.elementSdk.setConfig({ primary_action: value })
+              },
+              {
+                get: () => cfg.secondary_action,
+                set: (value) => window.elementSdk.setConfig({ secondary_action: value })
+              }
+            ],
+            borderables: [],
+            fontEditable: {
+              get: () => cfg.font_family,
+              set: (value) => window.elementSdk.setConfig({ font_family: value })
+            },
+            fontSizeable: {
+              get: () => cfg.font_size,
+              set: (value) => window.elementSdk.setConfig({ font_size: value })
+            }
+          };
+        },
+        mapToEditPanelValues: (config) => {
+          const cfg = { ...defaultConfig, ...config };
+          return new Map([
+            ["lab_title", cfg.lab_title],
+            ["intro_text", cfg.intro_text]
+          ]);
+        }
+      });
+    }
+
+    // Helper function to adjust color brightness
+    function adjustColor(hex, percent) {
+      const num = parseInt(hex.replace('#', ''), 16);
+      const amt = Math.round(2.55 * percent);
+      const R = Math.max(0, Math.min(255, (num >> 16) + amt));
+      const G = Math.max(0, Math.min(255, ((num >> 8) & 0x00FF) + amt));
+      const B = Math.max(0, Math.min(255, (num & 0x0000FF) + amt));
+      return `#${(0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1)}`;
+    }
+
+    // Tab switching function
+    function showTab(tabName) {
+      // Hide all panels
+      document.querySelectorAll('.lab-panel').forEach(panel => {
+        panel.classList.add('hidden');
+      });
+      
+      // Remove active class from all tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('tab-active');
+        btn.classList.add('bg-white', 'text-gray-600', 'shadow-md');
+      });
+      
+      // Show selected panel
+      document.getElementById(`panel-${tabName}`).classList.remove('hidden');
+      
+      // Add active class to selected tab
+      const activeTab = document.getElementById(`tab-${tabName}`);
+      activeTab.classList.add('tab-active');
+      activeTab.classList.remove('bg-white', 'text-gray-600', 'shadow-md');
+    }
+
+    // Update konduksi simulation
+    function updateKonduksi(value) {
+      document.getElementById('temp-konduksi').textContent = `${value}°C`;
+      
+      // Update gradient colors based on temperature
+      const intensity = (value - 50) / 150;
+      const hotColor = interpolateColor('#fbbf24', '#ef4444', intensity);
+      
+      document.getElementById('grad-stop-1').style.stopColor = hotColor;
+      document.getElementById('grad-stop-2').style.stopColor = interpolateColor('#fbbf24', '#f97316', intensity);
+      
+      // Update particle animation speed
+      const particles = document.querySelectorAll('#particles-konduksi circle');
+      particles.forEach((p, i) => {
+        const speed = 0.1 + (0.3 * (1 - i / particles.length)) * (value / 100);
+        p.style.animationDuration = `${speed}s`;
+      });
+      
+      // Update flame size
+      const flameGroup = document.getElementById('flame-group');
+      const scale = 0.8 + (intensity * 0.4);
+      flameGroup.style.transform = `scale(${scale})`;
+    }
+
+    // Update konveksi simulation
+    function updateKonveksi(value) {
+      const labels = ['Rendah', 'Sedang', 'Tinggi'];
+      document.getElementById('heat-konveksi').textContent = labels[value - 1];
+      
+      // Update animation speed
+      const speed = 6 - (value * 1.5);
+      document.querySelectorAll('.convection-particle').forEach(p => {
+        p.style.animationDuration = `${speed}s`;
+      });
+    }
+
+    // Update radiasi simulation
+    function updateRadiasi(value) {
+      const labels = ['Rendah', 'Sedang', 'Tinggi'];
+      document.getElementById('radiation-level').textContent = labels[value - 1];
+      
+      // Update wave animation speed and warm effect
+      const speed = 3 - (value * 0.5);
+      document.querySelectorAll('.radiation-wave').forEach(w => {
+        w.style.animationDuration = `${speed}s`;
+      });
+      
+      // Update warm effect opacity
+      const warmEffect = document.getElementById('warm-effect');
+      warmEffect.style.opacity = 0.2 + (value * 0.3);
+    }
+
+    // Helper function for color interpolation
+    function interpolateColor(color1, color2, factor) {
+      const c1 = parseInt(color1.slice(1), 16);
+      const c2 = parseInt(color2.slice(1), 16);
+      
+      const r1 = (c1 >> 16) & 0xff, g1 = (c1 >> 8) & 0xff, b1 = c1 & 0xff;
+      const r2 = (c2 >> 16) & 0xff, g2 = (c2 >> 8) & 0xff, b2 = c2 & 0xff;
+      
+      const r = Math.round(r1 + (r2 - r1) * factor);
+      const g = Math.round(g1 + (g2 - g1) * factor);
+      const b = Math.round(b1 + (b2 - b1) * factor);
+      
+      return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
+    }
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9db4070587ad9c7b',t:'MTc3MzMzMTM5MC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
